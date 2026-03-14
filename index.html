@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AARUSH TERMINAL — Global & Indian Markets</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Bebas+Neue&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  /* ======================= ROOT VARIABLES ======================= */
+  :root {
+    --bg-base:     #04060d;
+    --bg-panel:    #080c18;
+    --bg-card:     #0c1225;
+    --bg-hover:    #101830;
+    --border:      #1a2540;
+    --border-glow: #1e3a6e;
+
+    --green:       #00e676;
+    --green-dim:   #00c853;
+    --green-glow:  rgba(0,230,118,0.15);
+    --red:         #ff1744;
+    --red-dim:     #d50000;
+    --red-glow:    rgba(255,23,68,0.15);
+    --amber:       #ffab00;
+    --amber-dim:   #ff8f00;
+    --blue:        #448aff;
+    --cyan:        #00e5ff;
+    --purple:      #ea80fc;
+
+    --text-primary:   #e8eaf0;
+    --text-secondary: #6b7a99;
+    --text-dim:       #3d4f70;
+    --text-accent:    #90caf9;
+
+    --font-mono: 'JetBrains Mono', 'Share Tech Mono', monospace;
+    --font-display: 'Bebas Neue', sans-serif;
+
+    --ticker-h: 34px;
+    --topbar-h: 48px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg-base);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.4;
+    overflow-x: hidden;
+    min-height: 100vh;
+    cursor: crosshair;
+  }
+
+  /* ======================= SCANLINES OVERLAY ======================= */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ======================= TOP BAR ======================= */
+  #topbar {
+    height: var(--topbar-h);
+    background: linear-gradient(90deg, #020918, #060f24, #020918);
+    border-bottom: 1px solid var(--border-glow);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 0 40px rgba(30,58,110,0.4);
+  }
+
+  .topbar-logo {
+    font-family: var(--font-display);
+    font-size: 22px;
+    letter-spacing: 3px;
+    color: var(--amber);
+    text-shadow: 0 0 20px rgba(255,171,0,0.6);
+    user-select: none;
+  }
+
+  .topbar-logo span {
+    color: var(--cyan);
+    font-size: 14px;
+    font-family: var(--font-mono);
+    font-weight: 400;
+    letter-spacing: 1px;
+    margin-left: 8px;
+    vertical-align: middle;
+    opacity: 0.8;
+  }
+
+  .topbar-center {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+  }
+
+  .market-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    color: var(--text-secondary);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse 2s infinite;
+  }
+
+  .status-dot.closed { background: var(--red); box-shadow: 0 0 8px var(--red); animation: none; }
+
+  @keyframes pulse {
+    0%,100% { opacity:1; transform:scale(1); }
+    50% { opacity:0.5; transform:scale(0.85); }
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  #clock {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--cyan);
+    letter-spacing: 2px;
+    text-shadow: 0 0 10px rgba(0,229,255,0.4);
+    font-family: var(--font-mono);
+  }
+
+  #date-display {
+    font-size: 9px;
+    color: var(--text-secondary);
+    letter-spacing: 1.5px;
+    text-align: right;
+  }
+
+  /* ======================= TICKER TAPE ======================= */
+  #ticker-wrap {
+    height: var(--ticker-h);
+    background: linear-gradient(90deg, #030914, #060c1e, #030914);
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    position: relative;
+  }
+
+  #ticker-wrap::before, #ticker-wrap::after {
+    content: '';
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 60px;
+    z-index: 10;
+  }
+  #ticker-wrap::before { left: 0; background: linear-gradient(90deg, #030914, transparent); }
+  #ticker-wrap::after  { right: 0; background: linear-gradient(-90deg, #030914, transparent); }
+
+  .ticker-label {
+    position: absolute;
+    left: 0; z-index: 11;
+    padding: 0 12px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    background: var(--amber);
+    color: #000;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .ticker-track {
+    display: flex;
+    gap: 0;
+    animation: tickerScroll 80s linear infinite;
+    padding-left: 80px;
+    white-space: nowrap;
+  }
+
+  @keyframes tickerScroll {
+    0%   { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+
+  .ticker-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 20px;
+    font-size: 11px;
+    border-right: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .ticker-item:hover { background: var(--bg-hover); }
+
+  .ti-symbol { color: var(--text-accent); font-weight: 600; letter-spacing: 0.5px; }
+  .ti-price  { color: var(--text-primary); font-weight: 500; }
+  .ti-change { font-size: 10px; }
+  .ti-change.up   { color: var(--green); }
+  .ti-change.down { color: var(--red); }
+
+  /* ======================= MAIN LAYOUT ======================= */
+  #main {
+    display: grid;
+    grid-template-columns: 290px 1fr 280px;
+    grid-template-rows: auto;
+    gap: 1px;
+    background: var(--border);
+    min-height: calc(100vh - var(--topbar-h) - var(--ticker-h));
+  }
+
+  /* ======================= PANELS ======================= */
+  .panel {
+    background: var(--bg-panel);
+    overflow: hidden;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: linear-gradient(90deg, #060f28, #040a1e);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .panel-title {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--amber);
+    text-shadow: 0 0 10px rgba(255,171,0,0.3);
+  }
+
+  .panel-tag {
+    font-size: 8px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* ======================= MARKET TABLES ======================= */
+  .market-table { width: 100%; }
+
+  .market-table .row {
+    display: grid;
+    grid-template-columns: 1fr 90px 70px;
+    padding: 7px 12px;
+    border-bottom: 1px solid rgba(26,37,64,0.5);
+    transition: background 0.15s;
+    cursor: pointer;
+    align-items: center;
+  }
+
+  .market-table .row:hover { background: var(--bg-hover); }
+
+  .row-header {
+    display: grid;
+    grid-template-columns: 1fr 90px 70px;
+    padding: 5px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 8px;
+    color: var(--text-dim);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    background: rgba(10,16,35,0.5);
+  }
+
+  .row-name { color: var(--text-secondary); font-size: 10px; }
+  .row-name .sub { display: block; font-size: 8px; color: var(--text-dim); margin-top: 1px; }
+  .row-price { color: var(--text-primary); font-weight: 600; font-size: 11px; text-align: right; }
+  .row-change { font-size: 10px; text-align: right; font-weight: 600; }
+  .row-change.up   { color: var(--green); }
+  .row-change.down { color: var(--red); }
+
+  /* ======================= MINI SPARKLINE ======================= */
+  .sparkline-wrap {
+    padding: 4px 12px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  canvas.sparkline {
+    width: 100%;
+    height: 40px;
+    display: block;
+  }
+
+  /* ======================= INDEX HERO CARDS ======================= */
+  .index-cards {
+    display: flex;
+    gap: 1px;
+    background: var(--border);
+  }
+
+  .index-card {
+    flex: 1;
+    background: var(--bg-card);
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: background 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .index-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--green);
+    transform: scaleX(0);
+    transition: transform 0.3s;
+  }
+
+  .index-card.down::after { background: var(--red); }
+  .index-card:hover::after { transform: scaleX(1); }
+  .index-card:hover { background: var(--bg-hover); }
+
+  .ic-label  { font-size: 8px; color: var(--text-dim); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px; }
+  .ic-value  { font-size: 17px; font-weight: 700; color: var(--text-primary); letter-spacing: 0.5px; }
+  .ic-change { font-size: 9px; font-weight: 600; margin-top: 2px; }
+  .ic-change.up   { color: var(--green); }
+  .ic-change.down { color: var(--red); }
+
+  /* ======================= CHART AREA ======================= */
+  #chart-panel {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .chart-tabs {
+    display: flex;
+    gap: 1px;
+    background: var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .chart-tab {
+    padding: 7px 14px;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    background: var(--bg-panel);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+  }
+
+  .chart-tab:hover { color: var(--text-primary); background: var(--bg-hover); }
+  .chart-tab.active { color: var(--amber); border-bottom-color: var(--amber); background: var(--bg-card); }
+
+  .chart-controls {
+    display: flex;
+    gap: 6px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .tf-btn {
+    padding: 3px 9px;
+    font-size: 9px;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    letter-spacing: 1px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tf-btn:hover { border-color: var(--amber); color: var(--amber); }
+  .tf-btn.active { background: var(--amber); color: #000; border-color: var(--amber); }
+
+  .chart-info {
+    display: flex;
+    gap: 16px;
+    margin-left: auto;
+    align-items: center;
+  }
+
+  .ci-label { font-size: 8px; color: var(--text-dim); }
+  .ci-val   { font-size: 11px; font-weight: 600; color: var(--text-primary); }
+
+  #main-chart {
+    flex: 1;
+    min-height: 280px;
+    width: 100%;
+    display: block;
+  }
+
+  /* ======================= NEWS FEED ======================= */
+  #news-panel { border-top: 1px solid var(--border); }
+
+  .news-item {
+    display: flex;
+    gap: 10px;
+    padding: 8px 12px;
+    border-bottom: 1px solid rgba(26,37,64,0.4);
+    cursor: pointer;
+    transition: background 0.15s;
+    align-items: flex-start;
+  }
+  .news-item:hover { background: var(--bg-hover); }
+
+  .news-tag {
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    padding: 2px 5px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    border-radius: 2px;
+    margin-top: 1px;
+  }
+  .news-tag.india  { background: rgba(255,171,0,0.15); color: var(--amber); border: 1px solid rgba(255,171,0,0.3); }
+  .news-tag.global { background: rgba(68,138,255,0.15); color: var(--blue); border: 1px solid rgba(68,138,255,0.3); }
+  .news-tag.alert  { background: rgba(255,23,68,0.15); color: var(--red); border: 1px solid rgba(255,23,68,0.3); }
+  .news-tag.eco    { background: rgba(0,229,255,0.1); color: var(--cyan); border: 1px solid rgba(0,229,255,0.2); }
+
+  .news-content .headline { font-size: 10px; color: var(--text-primary); line-height: 1.5; }
+  .news-content .news-meta { font-size: 8px; color: var(--text-dim); margin-top: 2px; letter-spacing: 0.5px; }
+
+  /* ======================= RIGHT PANEL ======================= */
+  #right-panel { display: flex; flex-direction: column; }
+
+  /* ======================= FOREX / COMMODITY SECTION ======================= */
+  .two-col-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+  }
+
+  .mini-card {
+    background: var(--bg-card);
+    padding: 8px 10px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .mini-card:hover { background: var(--bg-hover); }
+
+  .mc-label { font-size: 8px; color: var(--text-dim); letter-spacing: 1.5px; text-transform: uppercase; }
+  .mc-value { font-size: 13px; font-weight: 700; color: var(--text-primary); margin: 2px 0; }
+  .mc-change { font-size: 9px; font-weight: 600; }
+  .mc-change.up   { color: var(--green); }
+  .mc-change.down { color: var(--red); }
+
+  /* ======================= TOP MOVERS ======================= */
+  .movers-tabs {
+    display: flex;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .mover-tab {
+    flex: 1;
+    padding: 6px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    text-align: center;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    color: var(--text-secondary);
+    transition: all 0.2s;
+  }
+
+  .mover-tab.gainers { }
+  .mover-tab.losers  { }
+  .mover-tab.active.gainers { color: var(--green); border-color: var(--green); }
+  .mover-tab.active.losers  { color: var(--red); border-color: var(--red); }
+
+  .mover-row {
+    display: grid;
+    grid-template-columns: 1fr 80px 55px;
+    padding: 6px 10px;
+    border-bottom: 1px solid rgba(26,37,64,0.4);
+    align-items: center;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .mover-row:hover { background: var(--bg-hover); }
+  .mover-sym   { font-size: 10px; font-weight: 600; color: var(--text-accent); }
+  .mover-name  { font-size: 8px; color: var(--text-dim); margin-top: 1px; }
+  .mover-price { font-size: 10px; font-weight: 600; color: var(--text-primary); text-align: right; }
+  .mover-chg   { font-size: 10px; font-weight: 700; text-align: right; }
+  .mover-chg.up   { color: var(--green); }
+  .mover-chg.down { color: var(--red); }
+
+  /* ======================= PROGRESS BAR ======================= */
+  .progress-section { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .prog-label { display: flex; justify-content: space-between; font-size: 9px; color: var(--text-secondary); margin-bottom: 5px; }
+  .prog-bar { height: 4px; background: var(--bg-base); border-radius: 2px; overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 2px; transition: width 1s ease; }
+  .prog-fill.advance { background: var(--green); }
+  .prog-fill.decline { background: var(--red); }
+
+  /* ======================= BOTTOM STATUS BAR ======================= */
+  #statusbar {
+    height: 24px;
+    background: #020614;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    gap: 20px;
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+
+  .sb-item { display: flex; align-items: center; gap: 5px; }
+  .sb-dot  { width: 5px; height: 5px; border-radius: 50%; }
+  .sb-dot.live   { background: var(--green); box-shadow: 0 0 6px var(--green); animation: pulse 2s infinite; }
+  .sb-dot.yellow { background: var(--amber); }
+
+  /* ======================= SCROLLBAR ======================= */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg-base); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--border-glow); }
+
+  /* ======================= FLASH ANIMATIONS ======================= */
+  @keyframes flashGreen {
+    0%   { background: var(--green-glow); }
+    100% { background: transparent; }
+  }
+  @keyframes flashRed {
+    0%   { background: var(--red-glow); }
+    100% { background: transparent; }
+  }
+
+  .flash-up   { animation: flashGreen 0.5s ease-out; }
+  .flash-down { animation: flashRed 0.5s ease-out; }
+
+  /* ======================= LEFT COLUMN LAYOUT ======================= */
+  #left-panel { display: flex; flex-direction: column; overflow-y: auto; max-height: calc(100vh - var(--topbar-h) - var(--ticker-h) - 24px); }
+
+  /* ======================= VOLUME BAR ======================= */
+  .vol-bar-row {
+    padding: 2px 12px;
+    border-bottom: 1px solid rgba(26,37,64,0.3);
+  }
+  .vol-bar { height: 3px; border-radius: 1px; margin-top: 1px; }
+
+  /* ======================= RESPONSIVE ======================= */
+  @media (max-width: 1100px) {
+    #main { grid-template-columns: 260px 1fr; }
+    #right-panel { display: none; }
+  }
+
+  @media (max-width: 750px) {
+    #main { grid-template-columns: 1fr; }
+    #left-panel { max-height: none; }
+  }
+
+  /* ======================= GLOW TEXT ======================= */
+  .glow-green { text-shadow: 0 0 8px var(--green); }
+  .glow-red   { text-shadow: 0 0 8px var(--red); }
+  .glow-amber { text-shadow: 0 0 8px var(--amber); }
+</style>
+</head>
+<body>
+
+<!-- ========================= TOP BAR ========================= -->
+<div id="topbar">
+  <div class="topbar-logo">AARUSH TERMINAL <span>// GLOBAL MARKETS</span></div>
+  <div class="topbar-center">
+    <div class="market-status">
+      <div class="status-dot" id="nse-dot"></div>
+      <span id="nse-status">NSE LIVE</span>
+    </div>
+    <div class="market-status">
+      <div class="status-dot" id="bse-dot"></div>
+      <span id="bse-status">BSE LIVE</span>
+    </div>
+    <div class="market-status">
+      <div class="status-dot" id="nyse-dot" style="background:var(--blue);box-shadow:0 0 8px var(--blue)"></div>
+      <span>NYSE OPEN</span>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div>
+      <div id="clock">00:00:00</div>
+      <div id="date-display">LOADING...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================= TICKER TAPE ========================= -->
+<div id="ticker-wrap">
+  <div class="ticker-label">LIVE</div>
+  <div class="ticker-track" id="ticker-track"></div>
+</div>
+
+<!-- ========================= MAIN GRID ========================= -->
+<div id="main">
+
+  <!-- ===== LEFT PANEL — INDIAN MARKETS ===== -->
+  <div class="panel" id="left-panel">
+
+    <!-- NIFTY / SENSEX HERO CARDS -->
+    <div class="index-cards" id="hero-cards">
+      <div class="index-card" id="hc-nifty">
+        <div class="ic-label">NIFTY 50</div>
+        <div class="ic-value" id="nifty-val">22,514.65</div>
+        <div class="ic-change up" id="nifty-chg">▲ 142.30 (+0.64%)</div>
+      </div>
+      <div class="index-card" id="hc-sensex">
+        <div class="ic-label">SENSEX</div>
+        <div class="ic-value" id="sensex-val">74,119.39</div>
+        <div class="ic-change up" id="sensex-chg">▲ 461.75 (+0.63%)</div>
+      </div>
+    </div>
+
+    <!-- NIFTY SPARKLINE -->
+    <div class="sparkline-wrap">
+      <canvas class="sparkline" id="spark-nifty"></canvas>
+    </div>
+
+    <!-- INDIAN INDICES TABLE -->
+    <div class="panel-header">
+      <span class="panel-title">Indian Indices</span>
+      <span class="panel-tag">NSE / BSE</span>
+    </div>
+    <div class="market-table">
+      <div class="row-header">
+        <span>INDEX</span>
+        <span style="text-align:right">LAST</span>
+        <span style="text-align:right">CHG%</span>
+      </div>
+      <div id="india-indices"></div>
+    </div>
+
+    <!-- ADVANCE / DECLINE -->
+    <div class="progress-section">
+      <div class="prog-label">
+        <span style="color:var(--green)">▲ ADVANCE <span id="adv-count">1,247</span></span>
+        <span style="color:var(--red)">▼ DECLINE <span id="dec-count">1,089</span></span>
+      </div>
+      <div class="prog-bar">
+        <div class="prog-fill advance" id="adv-bar" style="width:53%"></div>
+      </div>
+    </div>
+
+    <!-- SECTOR PERFORMANCE -->
+    <div class="panel-header">
+      <span class="panel-title">Sector Heatmap</span>
+      <span class="panel-tag">NSE</span>
+    </div>
+    <div id="sector-list"></div>
+
+    <!-- FII / DII DATA -->
+    <div class="panel-header">
+      <span class="panel-title">FII / DII Activity</span>
+      <span class="panel-tag">PROVISIONAL</span>
+    </div>
+    <div id="fii-dii"></div>
+
+  </div>
+
+  <!-- ===== CENTER PANEL — CHART + NEWS ===== -->
+  <div class="panel" id="chart-panel">
+    <div class="chart-tabs">
+      <div class="chart-tab active" onclick="switchTab(this,'nifty50')">NIFTY 50</div>
+      <div class="chart-tab" onclick="switchTab(this,'sensex')">SENSEX</div>
+      <div class="chart-tab" onclick="switchTab(this,'banknifty')">BANK NIFTY</div>
+      <div class="chart-tab" onclick="switchTab(this,'spx')">S&amp;P 500</div>
+      <div class="chart-tab" onclick="switchTab(this,'usdinr')">USD/INR</div>
+    </div>
+
+    <div class="chart-controls">
+      <button class="tf-btn" onclick="setTF(this,'1D')">1D</button>
+      <button class="tf-btn active" onclick="setTF(this,'1W')">1W</button>
+      <button class="tf-btn" onclick="setTF(this,'1M')">1M</button>
+      <button class="tf-btn" onclick="setTF(this,'3M')">3M</button>
+      <button class="tf-btn" onclick="setTF(this,'6M')">6M</button>
+      <button class="tf-btn" onclick="setTF(this,'1Y')">1Y</button>
+      <div class="chart-info">
+        <div>
+          <div class="ci-label">OPEN</div>
+          <div class="ci-val" id="ci-open">22,381.20</div>
+        </div>
+        <div>
+          <div class="ci-label">HIGH</div>
+          <div class="ci-val" id="ci-high" style="color:var(--green)">22,591.45</div>
+        </div>
+        <div>
+          <div class="ci-label">LOW</div>
+          <div class="ci-val" id="ci-low" style="color:var(--red)">22,290.10</div>
+        </div>
+        <div>
+          <div class="ci-label">VOL</div>
+          <div class="ci-val" id="ci-vol">8.2B</div>
+        </div>
+      </div>
+    </div>
+
+    <canvas id="main-chart"></canvas>
+
+    <!-- NEWS PANEL -->
+    <div id="news-panel">
+      <div class="panel-header">
+        <span class="panel-title">Market Intelligence</span>
+        <span class="panel-tag">LIVE FEED</span>
+      </div>
+      <div id="news-list"></div>
+    </div>
+  </div>
+
+  <!-- ===== RIGHT PANEL — GLOBAL ===== -->
+  <div class="panel" id="right-panel">
+
+    <!-- GLOBAL INDICES -->
+    <div class="panel-header">
+      <span class="panel-title">Global Indices</span>
+      <span class="panel-tag">REAL-TIME</span>
+    </div>
+    <div class="market-table">
+      <div class="row-header">
+        <span>INDEX</span>
+        <span style="text-align:right">LAST</span>
+        <span style="text-align:right">CHG%</span>
+      </div>
+      <div id="global-indices"></div>
+    </div>
+
+    <!-- CURRENCIES -->
+    <div class="panel-header">
+      <span class="panel-title">Forex — INR Pairs</span>
+      <span class="panel-tag">SPOT</span>
+    </div>
+    <div class="two-col-row" id="forex-grid"></div>
+
+    <!-- COMMODITIES -->
+    <div class="panel-header">
+      <span class="panel-title">Commodities</span>
+      <span class="panel-tag">MCX / COMEX</span>
+    </div>
+    <div class="two-col-row" id="commodity-grid"></div>
+
+    <!-- TOP MOVERS -->
+    <div class="panel-header">
+      <span class="panel-title">Top Movers</span>
+      <span class="panel-tag">NSE</span>
+    </div>
+    <div class="movers-tabs">
+      <div class="mover-tab gainers active" onclick="showMovers('gainers',this)">▲ GAINERS</div>
+      <div class="mover-tab losers" onclick="showMovers('losers',this)">▼ LOSERS</div>
+    </div>
+    <div id="movers-list"></div>
+
+  </div>
+</div>
+
+<!-- ========================= STATUS BAR ========================= -->
+<div id="statusbar">
+  <div class="sb-item"><div class="sb-dot live"></div><span>DATA STREAM ACTIVE</span></div>
+  <div class="sb-item"><div class="sb-dot yellow"></div><span>SIMULATED FEED — REPLACE WITH API</span></div>
+  <div class="sb-item"><span id="last-update">LAST UPDATE: --:--:--</span></div>
+  <div class="sb-item" style="margin-left:auto"><span>AARUSH TERMINAL v1.0</span></div>
+  <div class="sb-item"><span style="color:var(--cyan)">INR/USD: <span id="sb-usdinr">83.42</span></span></div>
+</div>
+
+<script>
+// ============================================================
+//  DATA STORE — Replace values with live API calls
+// ============================================================
+
+const INDIA_INDICES = [
+  { name:'NIFTY 50',     sub:'NSE',     price:22514.65, change:142.30,  pct:0.64  },
+  { name:'SENSEX',       sub:'BSE',     price:74119.39, change:461.75,  pct:0.63  },
+  { name:'BANK NIFTY',   sub:'NSE',     price:47892.30, change:-210.45, pct:-0.44 },
+  { name:'NIFTY IT',     sub:'NSE',     price:35641.20, change:489.10,  pct:1.39  },
+  { name:'NIFTY AUTO',   sub:'NSE',     price:21876.45, change:312.80,  pct:1.45  },
+  { name:'NIFTY PHARMA', sub:'NSE',     price:18234.60, change:-87.30,  pct:-0.48 },
+  { name:'NIFTY FMCG',   sub:'NSE',     price:51209.75, change:203.40,  pct:0.40  },
+  { name:'NIFTY METAL',  sub:'NSE',     price:8902.15,  change:-145.60, pct:-1.61 },
+  { name:'NIFTY REALTY', sub:'NSE',     price:892.45,   change:18.70,   pct:2.14  },
+  { name:'NIFTY ENERGY', sub:'NSE',     price:33812.90, change:412.55,  pct:1.24  },
+  { name:'MIDCAP 100',   sub:'NSE',     price:48712.30, change:389.45,  pct:0.81  },
+  { name:'SMALLCAP 100', sub:'NSE',     price:14892.60, change:201.30,  pct:1.37  },
+];
+
+const GLOBAL_INDICES = [
+  { name:'S&P 500',      sub:'NYSE',    price:5218.48,  change:42.30,   pct:0.82  },
+  { name:'NASDAQ',       sub:'NASDAQ',  price:16421.89, change:198.45,  pct:1.22  },
+  { name:'DOW JONES',    sub:'NYSE',    price:38671.23, change:-89.12,  pct:-0.23 },
+  { name:'FTSE 100',     sub:'LSE',     price:7892.34,  change:34.12,   pct:0.43  },
+  { name:'DAX 40',       sub:'XETRA',   price:18234.67, change:156.34,  pct:0.87  },
+  { name:'CAC 40',       sub:'EURONEXT',price:8012.45,  change:48.23,   pct:0.60  },
+  { name:'NIKKEI 225',   sub:'TSE',     price:38912.34, change:-234.56, pct:-0.60 },
+  { name:'HANG SENG',    sub:'HKEX',    price:17234.56, change:-412.34, pct:-2.34 },
+  { name:'SHANGHAI',     sub:'SSE',     price:3089.23,  change:12.45,   pct:0.40  },
+  { name:'ASX 200',      sub:'ASX',     price:7812.45,  change:23.12,   pct:0.30  },
+  { name:'KOSPI',        sub:'KRX',     price:2698.45,  change:18.90,   pct:0.71  },
+];
+
+const FOREX = [
+  { label:'USD/INR', value:83.42, change:0.18,   pct:0.22  },
+  { label:'EUR/INR', value:90.31, change:-0.24,  pct:-0.27 },
+  { label:'GBP/INR', value:105.87,change:0.42,   pct:0.40  },
+  { label:'JPY/INR', value:0.553, change:0.002,  pct:0.36  },
+  { label:'AED/INR', value:22.71, change:0.05,   pct:0.22  },
+  { label:'CHF/INR', value:93.12, change:-0.31,  pct:-0.33 },
+];
+
+const COMMODITIES = [
+  { label:'GOLD (₹)',  value:'72,450',change:310.0, pct:0.43  },
+  { label:'SILVER (₹)',value:'87,230',change:-420,  pct:-0.48 },
+  { label:'CRUDE OIL', value:'87.45', change:1.23,  pct:1.43  },
+  { label:'NAT GAS',   value:'2.34',  change:-0.08, pct:-3.31 },
+  { label:'COPPER',    value:'4.58',  change:0.07,  pct:1.55  },
+  { label:'ALUMINIUM', value:'2,398', change:-12.0, pct:-0.50 },
+];
+
+const SECTORS = [
+  { name:'IT',      pct:1.39  },
+  { name:'AUTO',    pct:1.45  },
+  { name:'REALTY',  pct:2.14  },
+  { name:'FMCG',    pct:0.40  },
+  { name:'PHARMA',  pct:-0.48 },
+  { name:'METAL',   pct:-1.61 },
+  { name:'ENERGY',  pct:1.24  },
+  { name:'FINANCE', pct:-0.44 },
+];
+
+const GAINERS = [
+  { sym:'IRFC',    name:'Indian Railway',    price:206.30, chg:5.82  },
+  { sym:'ADANIENT',name:'Adani Enterprises', price:2834.20,chg:4.12  },
+  { sym:'LTIM',    name:'LTIMindtree',       price:5612.45,chg:3.89  },
+  { sym:'JSWSTEEL',name:'JSW Steel',         price:912.30, chg:3.41  },
+  { sym:'HCLTECH', name:'HCL Technologies',  price:1589.70,chg:2.98  },
+];
+
+const LOSERS = [
+  { sym:'HINDUNILVR',name:'HUL',              price:2312.40,chg:-3.21 },
+  { sym:'TATAMOTORS', name:'Tata Motors',     price:912.30, chg:-2.87 },
+  { sym:'BAJFINANCE', name:'Bajaj Finance',   price:6789.30,chg:-2.45 },
+  { sym:'COALINDIA',  name:'Coal India',      price:413.80, chg:-1.98 },
+  { sym:'NTPC',       name:'NTPC',            price:345.20, chg:-1.72 },
+];
+
+const FII_DII = [
+  { entity:'FII/FPI', buy:8912.34, sell:10234.56, net:-1322.22 },
+  { entity:'DII',     buy:9234.12, sell:7891.23,  net:1342.89  },
+];
+
+const NEWS = [
+  { tag:'INDIA', tagClass:'india', headline:'SEBI proposes new T+0 settlement for top 500 stocks starting Q2 2025', time:'09:42 IST' },
+  { tag:'ALERT', tagClass:'alert', headline:'Fed minutes signal two rate cuts in 2025; markets rally on dovish tone', time:'09:28 IST' },
+  { tag:'INDIA', tagClass:'india', headline:'Nifty IT surges 1.4% as TCS, Infosys report strong Q4 deal wins', time:'09:15 IST' },
+  { tag:'ECO',   tagClass:'eco',   headline:'India CPI inflation eases to 4.75% in March, below RBI target band', time:'08:58 IST' },
+  { tag:'GLOBAL',tagClass:'global',headline:'Brent crude tops $88 on OPEC+ output cut extension through June 2025', time:'08:34 IST' },
+  { tag:'INDIA', tagClass:'india', headline:'RBI keeps repo rate unchanged at 6.5%, maintains withdrawal stance', time:'08:12 IST' },
+  { tag:'GLOBAL',tagClass:'global',headline:'China PMI expands for third consecutive month; Asia markets mixed', time:'07:45 IST' },
+  { tag:'ECO',   tagClass:'eco',   headline:'India GDP growth forecast revised up to 7.2% for FY25 by IMF', time:'07:18 IST' },
+];
+
+const TICKER_DATA = [
+  { sym:'NIFTY50',  price:'22,514.65', chg:'+0.64%', up:true  },
+  { sym:'SENSEX',   price:'74,119.39', chg:'+0.63%', up:true  },
+  { sym:'BANKNIFTY',price:'47,892.30', chg:'-0.44%', up:false },
+  { sym:'RELIANCE', price:'2,941.20',  chg:'+1.12%', up:true  },
+  { sym:'TCS',      price:'3,812.45',  chg:'+2.34%', up:true  },
+  { sym:'HDFCBANK', price:'1,589.30',  chg:'-0.34%', up:false },
+  { sym:'INFY',     price:'1,478.90',  chg:'+1.89%', up:true  },
+  { sym:'WIPRO',    price:'512.45',    chg:'+0.92%', up:true  },
+  { sym:'ICICIBANK',price:'1,089.20',  chg:'+0.71%', up:true  },
+  { sym:'ADANIENT', price:'2,834.20',  chg:'+4.12%', up:true  },
+  { sym:'TATASTEEL',price:'167.45',    chg:'-1.23%', up:false },
+  { sym:'MARUTI',   price:'12,341.50', chg:'+1.78%', up:true  },
+  { sym:'ONGC',     price:'234.80',    chg:'+2.10%', up:true  },
+  { sym:'S&P500',   price:'5,218.48',  chg:'+0.82%', up:true  },
+  { sym:'NASDAQ',   price:'16,421.89', chg:'+1.22%', up:true  },
+  { sym:'GOLD',     price:'₹72,450',   chg:'+0.43%', up:true  },
+  { sym:'USD/INR',  price:'83.42',     chg:'+0.22%', up:true  },
+  { sym:'NIKKEI',   price:'38,912.34', chg:'-0.60%', up:false },
+  { sym:'CRUDE',    price:'$87.45',    chg:'+1.43%', up:true  },
+];
+
+// ============================================================
+//  CLOCK
+// ============================================================
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  const s = String(now.getSeconds()).padStart(2,'0');
+  document.getElementById('clock').textContent = `${h}:${m}:${s}`;
+
+  const days = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+  const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  const d = `${days[now.getDay()]}  ${String(now.getDate()).padStart(2,'0')} ${months[now.getMonth()]} ${now.getFullYear()}`;
+  document.getElementById('date-display').textContent = d;
+
+  // Market hours check (IST = UTC+5:30)
+  const istHour = (now.getUTCHours() + 5) % 24 + (now.getUTCMinutes() >= 30 ? 0.5 : 0);
+  const isWeekday = now.getDay() >= 1 && now.getDay() <= 5;
+  const nseOpen = isWeekday && istHour >= 9.25 && istHour < 15.5;
+  const dot = document.getElementById('nse-dot');
+  const bseDot = document.getElementById('bse-dot');
+  const stat = document.getElementById('nse-status');
+  if (!nseOpen) {
+    dot.classList.add('closed');
+    bseDot.classList.add('closed');
+    stat.textContent = 'NSE CLOSED';
+  } else {
+    dot.classList.remove('closed');
+    bseDot.classList.remove('closed');
+    stat.textContent = 'NSE LIVE';
+  }
+}
+
+// ============================================================
+//  TICKER TAPE BUILD
+// ============================================================
+function buildTicker() {
+  const track = document.getElementById('ticker-track');
+  const doubledData = [...TICKER_DATA, ...TICKER_DATA];
+  track.innerHTML = doubledData.map(t => `
+    <div class="ticker-item">
+      <span class="ti-symbol">${t.sym}</span>
+      <span class="ti-price">${t.price}</span>
+      <span class="ti-change ${t.up ? 'up' : 'down'}">${t.up ? '▲' : '▼'} ${t.chg}</span>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+//  FORMAT HELPERS
+// ============================================================
+function fmt(n, dec=2)      { return n.toLocaleString('en-IN', { minimumFractionDigits:dec, maximumFractionDigits:dec }); }
+function fmtChg(pct, dec=2) { return (pct >= 0 ? '▲ ' : '▼ ') + Math.abs(pct).toFixed(dec) + '%'; }
+function cls(pct)            { return pct >= 0 ? 'up' : 'down'; }
+
+// ============================================================
+//  RENDER TABLES
+// ============================================================
+function renderTable(containerId, data) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = data.map(d => `
+    <div class="row" data-pct="${d.pct}" onclick="flashRow(this)">
+      <div class="row-name">${d.name}<span class="sub">${d.sub}</span></div>
+      <div class="row-price">${fmt(d.price)}</div>
+      <div class="row-change ${cls(d.pct)}">${fmtChg(d.pct)}</div>
+    </div>
+  `).join('');
+}
+
+function flashRow(el) {
+  const pct = parseFloat(el.dataset.pct);
+  el.classList.remove('flash-up','flash-down');
+  void el.offsetWidth;
+  el.classList.add(pct >= 0 ? 'flash-up' : 'flash-down');
+}
+
+function renderMiniCards(containerId, data, isForex) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = data.map(d => `
+    <div class="mini-card">
+      <div class="mc-label">${d.label}</div>
+      <div class="mc-value">${isForex ? d.value.toFixed(2) : d.value}</div>
+      <div class="mc-change ${cls(d.pct)}">${fmtChg(d.pct)}</div>
+    </div>
+  `).join('');
+}
+
+function renderMovers(type) {
+  const data = type === 'gainers' ? GAINERS : LOSERS;
+  const el = document.getElementById('movers-list');
+  el.innerHTML = data.map(d => `
+    <div class="mover-row">
+      <div><div class="mover-sym">${d.sym}</div><div class="mover-name">${d.name}</div></div>
+      <div class="mover-price">${fmt(d.price)}</div>
+      <div class="mover-chg ${d.chg > 0 ? 'up' : 'down'}">${d.chg > 0 ? '▲' : '▼'} ${Math.abs(d.chg).toFixed(2)}%</div>
+    </div>
+  `).join('');
+}
+
+function showMovers(type, tabEl) {
+  document.querySelectorAll('.mover-tab').forEach(t => t.classList.remove('active'));
+  tabEl.classList.add('active');
+  renderMovers(type);
+}
+
+function renderSectors() {
+  const el = document.getElementById('sector-list');
+  el.innerHTML = SECTORS.map(s => {
+    const w = Math.min(100, Math.abs(s.pct) / 2.5 * 100);
+    const color = s.pct >= 0 ? 'var(--green)' : 'var(--red)';
+    return `
+      <div class="vol-bar-row">
+        <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--text-secondary);">
+          <span>${s.name}</span>
+          <span style="color:${color};font-weight:600;">${fmtChg(s.pct)}</span>
+        </div>
+        <div class="vol-bar" style="background:var(--bg-base);"><div class="vol-bar" style="width:${w}%;background:${color};border-radius:1px;height:3px;"></div></div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderFiiDii() {
+  const el = document.getElementById('fii-dii');
+  el.innerHTML = FII_DII.map(d => `
+    <div style="display:grid;grid-template-columns:70px 1fr 1fr 1fr;gap:4px;padding:7px 12px;border-bottom:1px solid rgba(26,37,64,0.4);font-size:10px;align-items:center;">
+      <div style="color:var(--amber);font-weight:700;">${d.entity}</div>
+      <div style="text-align:right;"><span style="font-size:8px;color:var(--text-dim)">BUY<br></span>${(d.buy/100).toFixed(0)}Cr</div>
+      <div style="text-align:right;"><span style="font-size:8px;color:var(--text-dim)">SELL<br></span>${(d.sell/100).toFixed(0)}Cr</div>
+      <div style="text-align:right;color:${d.net>=0?'var(--green)':'var(--red)'}"><span style="font-size:8px;color:var(--text-dim)">NET<br></span>${d.net>=0?'+':''}${(d.net/100).toFixed(0)}Cr</div>
+    </div>
+  `).join('');
+}
+
+function renderNews() {
+  const el = document.getElementById('news-list');
+  el.innerHTML = NEWS.map(n => `
+    <div class="news-item">
+      <span class="news-tag ${n.tagClass}">${n.tag}</span>
+      <div class="news-content">
+        <div class="headline">${n.headline}</div>
+        <div class="news-meta">${n.time} &nbsp;·&nbsp; MARKET INTELLIGENCE</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+//  SPARKLINE
+// ============================================================
+function drawSparkline(canvasId, data, color) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width  = rect.width || 260;
+  canvas.height = 40;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const min = Math.min(...data);
+  const max = Math.max(...data);
+  const range = max - min || 1;
+  const w = canvas.width;
+  const h = canvas.height - 4;
+
+  const points = data.map((v, i) => ({
+    x: (i / (data.length - 1)) * w,
+    y: 2 + h - ((v - min) / range) * h
+  }));
+
+  // Gradient fill
+  const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  grad.addColorStop(0, color + '44');
+  grad.addColorStop(1, color + '00');
+  ctx.beginPath();
+  ctx.moveTo(points[0].x, canvas.height);
+  points.forEach(p => ctx.lineTo(p.x, p.y));
+  ctx.lineTo(points[points.length-1].x, canvas.height);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Line
+  ctx.beginPath();
+  ctx.moveTo(points[0].x, points[0].y);
+  points.forEach(p => ctx.lineTo(p.x, p.y));
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+}
+
+// ============================================================
+//  MAIN CHART — CANDLESTICK-STYLE
+// ============================================================
+let chartData = {};
+let activeInstrument = 'nifty50';
+let activeTF = '1W';
+
+function generateOHLC(base, count, volatility) {
+  const data = [];
+  let price = base;
+  for (let i = 0; i < count; i++) {
+    const open  = price;
+    const change = (Math.random() - 0.48) * volatility;
+    const close  = open + change;
+    const high   = Math.max(open, close) + Math.random() * volatility * 0.5;
+    const low    = Math.min(open, close) - Math.random() * volatility * 0.5;
+    data.push({ open, high, low, close });
+    price = close;
+  }
+  return data;
+}
+
+function pregenCharts() {
+  chartData = {
+    nifty50:   generateOHLC(22000, 50, 120),
+    sensex:    generateOHLC(73000, 50, 400),
+    banknifty: generateOHLC(47500, 50, 300),
+    spx:       generateOHLC(5100,  50, 40),
+    usdinr:    generateOHLC(83,    50, 0.3),
+  };
+}
+
+function drawMainChart() {
+  const canvas = document.getElementById('main-chart');
+  const parent = canvas.parentElement;
+  canvas.width  = parent.clientWidth  || 800;
+  canvas.height = 280;
+
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const data = chartData[activeInstrument] || [];
+  if (!data.length) return;
+
+  const pad = { top:20, right:60, bottom:30, left:10 };
+  const W = canvas.width  - pad.left - pad.right;
+  const H = canvas.height - pad.top  - pad.bottom;
+
+  const allHigh = data.map(d=>d.high);
+  const allLow  = data.map(d=>d.low);
+  const minP = Math.min(...allLow);
+  const maxP = Math.max(...allHigh);
+  const range = maxP - minP;
+
+  const toX = i  => pad.left + (i / (data.length - 1)) * W;
+  const toY = v  => pad.top + H - ((v - minP) / range) * H;
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(26,37,64,0.5)';
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i <= 5; i++) {
+    const y = pad.top + (H / 5) * i;
+    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left + W, y); ctx.stroke();
+    const val = maxP - (range / 5) * i;
+    ctx.fillStyle = 'rgba(107,122,153,0.7)';
+    ctx.font = '9px JetBrains Mono, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(val.toFixed(0), pad.left + W + 4, y + 3);
+  }
+
+  // Closing line (area chart)
+  const closes = data.map(d => d.close);
+  const lastClose = closes[closes.length - 1];
+  const firstClose = closes[0];
+  const isUp = lastClose >= firstClose;
+  const lineColor = isUp ? '#00e676' : '#ff1744';
+
+  const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + H);
+  grad.addColorStop(0, isUp ? 'rgba(0,230,118,0.25)' : 'rgba(255,23,68,0.25)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+
+  ctx.beginPath();
+  ctx.moveTo(toX(0), pad.top + H);
+  data.forEach((d, i) => ctx.lineTo(toX(i), toY(d.close)));
+  ctx.lineTo(toX(data.length-1), pad.top + H);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  ctx.beginPath();
+  data.forEach((d, i) => i === 0 ? ctx.moveTo(toX(i), toY(d.close)) : ctx.lineTo(toX(i), toY(d.close)));
+  ctx.strokeStyle = lineColor;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Last price line
+  const lastY = toY(lastClose);
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = 'rgba(255,171,0,0.4)';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath(); ctx.moveTo(pad.left, lastY); ctx.lineTo(pad.left + W, lastY); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Price label
+  ctx.fillStyle = '#ffab00';
+  ctx.font = 'bold 10px JetBrains Mono, monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText(lastClose.toFixed(2), pad.left + W + 4, lastY + 4);
+
+  // Update OHLC display
+  const last = data[data.length-1];
+  const highs = data.map(d=>d.high); const lows = data.map(d=>d.low);
+  document.getElementById('ci-open').textContent  = data[0].open.toFixed(2);
+  document.getElementById('ci-high').textContent  = Math.max(...highs).toFixed(2);
+  document.getElementById('ci-low').textContent   = Math.min(...lows).toFixed(2);
+  document.getElementById('ci-vol').textContent   = (Math.random() * 5 + 5).toFixed(1) + 'B';
+}
+
+function switchTab(el, inst) {
+  document.querySelectorAll('.chart-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  activeInstrument = inst;
+  drawMainChart();
+}
+
+function setTF(el, tf) {
+  document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  activeTF = tf;
+  pregenCharts();
+  drawMainChart();
+}
+
+// ============================================================
+//  LIVE SIMULATION — Price flicker
+// ============================================================
+let tickerPrices = {};
+TICKER_DATA.forEach(t => tickerPrices[t.sym] = parseFloat(t.price.replace(/[^0-9.]/g,'')));
+
+function simTick() {
+  // Update NIFTY 50 display
+  const niftyBase = 22514.65;
+  const niftyNow  = niftyBase + (Math.random() - 0.49) * 15;
+  const niftyChg  = niftyNow - 22381.20;
+  const niftyPct  = (niftyChg / 22381.20) * 100;
+
+  const niftyValEl = document.getElementById('nifty-val');
+  const niftyChgEl = document.getElementById('nifty-chg');
+  niftyValEl.textContent = fmt(niftyNow);
+  niftyChgEl.textContent = fmtChg(niftyPct) + ' (' + Math.abs(niftyChg).toFixed(2) + ')';
+  niftyChgEl.className   = 'ic-change ' + cls(niftyPct);
+
+  // Update SENSEX display
+  const sensexNow = 74119.39 + (Math.random() - 0.49) * 50;
+  const sensexChg = sensexNow - 73652.74;
+  const sensexPct = (sensexChg / 73652.74) * 100;
+
+  document.getElementById('sensex-val').textContent = fmt(sensexNow);
+  document.getElementById('sensex-chg').textContent = fmtChg(sensexPct) + ' (' + Math.abs(sensexChg).toFixed(2) + ')';
+  document.getElementById('sensex-chg').className   = 'ic-change ' + cls(sensexPct);
+
+  // USD/INR
+  const usdInr = 83.42 + (Math.random() - 0.5) * 0.04;
+  document.getElementById('sb-usdinr').textContent = usdInr.toFixed(2);
+
+  // Update rows randomly
+  document.querySelectorAll('#india-indices .row').forEach(row => {
+    if (Math.random() > 0.6) {
+      const priceEl = row.querySelector('.row-price');
+      const chgEl   = row.querySelector('.row-change');
+      const pct = parseFloat(row.dataset.pct) + (Math.random() - 0.495) * 0.05;
+      row.dataset.pct = pct;
+      chgEl.textContent = fmtChg(pct);
+      chgEl.className   = 'row-change ' + cls(pct);
+      row.classList.remove('flash-up','flash-down');
+      void row.offsetWidth;
+      row.classList.add(pct >= 0 ? 'flash-up' : 'flash-down');
+    }
+  });
+
+  // Update last-update time
+  const now = new Date();
+  document.getElementById('last-update').textContent = `LAST UPDATE: ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+
+  // Redraw sparkline
+  const sparkData = Array.from({length:50}, (_,i) => 22000 + i * 12 + (Math.random()-0.4)*80);
+  drawSparkline('spark-nifty', sparkData, '#00e676');
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+function init() {
+  buildTicker();
+  renderTable('india-indices', INDIA_INDICES);
+  renderTable('global-indices', GLOBAL_INDICES);
+  renderMiniCards('forex-grid', FOREX, true);
+  renderMiniCards('commodity-grid', COMMODITIES, false);
+  renderMovers('gainers');
+  renderSectors();
+  renderFiiDii();
+  renderNews();
+  pregenCharts();
+
+  // Draw charts after layout
+  requestAnimationFrame(() => {
+    const sparkData = Array.from({length:50}, (_,i) => 22000 + i * 12 + (Math.random()-0.4)*80);
+    drawSparkline('spark-nifty', sparkData, '#00e676');
+    drawMainChart();
+  });
+
+  // Start intervals
+  setInterval(updateClock, 1000);
+  setInterval(simTick, 2000);
+  setInterval(() => { pregenCharts(); drawMainChart(); }, 8000);
+
+  updateClock();
+  simTick();
+}
+
+// Redraw chart on resize
+window.addEventListener('resize', () => {
+  drawMainChart();
+});
+
+window.addEventListener('load', init);
+</script>
+</body>
+</html>
